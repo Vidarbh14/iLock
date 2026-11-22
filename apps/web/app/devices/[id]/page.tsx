@@ -38,6 +38,7 @@ import {
   Folder,
   ShieldAlert,
   MapPin,
+  Sparkles,
 } from 'lucide-react';
 import type { Device, AccessSession } from '@ilock/shared';
 import { DeviceStatusBadge } from '@/components/DeviceStatusBadge';
@@ -53,6 +54,7 @@ import { SentryModal } from '@/components/SentryModal';
 import { FileConduitModal } from '@/components/FileConduitModal';
 import { BleProximityModal } from '@/components/BleProximityModal';
 import { LocationModal } from '@/components/LocationModal';
+import { SiriModal } from '@/components/SiriModal';
 import { GuestRequestBanner } from '@/components/GuestRequestBanner';
 import { useAudioNotification } from '@/components/AudioNotificationProvider';
 import { CornerOrb } from '@/components/CornerOrb';
@@ -84,6 +86,7 @@ export default function DeviceDetailPage({ params }: { params: { id: string } })
   const [isFilesOpen, setIsFilesOpen] = useState(false);
   const [isBleOpen, setIsBleOpen] = useState(false);
   const [isLocationOpen, setIsLocationOpen] = useState(false);
+  const [isSiriOpen, setIsSiriOpen] = useState(false);
   const { showNotification } = useAudioNotification();
 
   const fetchDevice = async () => {
@@ -397,6 +400,14 @@ export default function DeviceDetailPage({ params }: { params: { id: string } })
               <QrCode className="w-3.5 h-3.5 text-cyan-400" />
               Guest Link
             </Link>
+            <button
+              onClick={() => setIsSiriOpen(true)}
+              className="px-3 py-2.5 rounded-xl text-xs font-semibold text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 transition-all flex items-center gap-1.5"
+              title="Configure Siri Voice Control on iPhone"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+              Siri Setup
+            </button>
           </div>
         </div>
       </div>
@@ -849,6 +860,13 @@ export default function DeviceDetailPage({ params }: { params: { id: string } })
         deviceId={deviceId}
         deviceName={device.deviceName || 'Windows Workstation'}
         isOnline={isOnline}
+      />
+
+      <SiriModal
+        isOpen={isSiriOpen}
+        onClose={() => setIsSiriOpen(false)}
+        deviceId={deviceId}
+        deviceName={device.deviceName || 'Windows Workstation'}
       />
     </div>
   );

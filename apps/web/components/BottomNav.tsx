@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Laptop, KeyRound, History, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Laptop, KeyRound, History, ShieldCheck, Settings } from 'lucide-react';
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -14,6 +14,7 @@ export function BottomNav() {
     { href: '/access', label: 'Grant', icon: KeyRound },
     { href: '/sessions', label: 'Sessions', icon: History },
     { href: '/security', label: 'Security', icon: ShieldCheck },
+    { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
   return (

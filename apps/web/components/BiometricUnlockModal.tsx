@@ -48,6 +48,8 @@ export function BiometricUnlockModal({ device, isOpen, onClose, onSuccess }: Pro
     }
   }, [isOpen]);
 
+  useBodyScrollLock(isOpen);
+
   if (!isOpen || !device) return null;
 
   const triggerBiometricAuth = async () => {
@@ -126,8 +128,6 @@ export function BiometricUnlockModal({ device, isOpen, onClose, onSuccess }: Pro
   const isWorking = stage === 'AUTHORIZING' || stage === 'VERIFIED' || stage === 'UNLOCKING';
   const isDone = stage === 'UNLOCKED';
 
-  useBodyScrollLock(isOpen);
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-xl animate-fade-in overflow-y-auto overscroll-contain">
       <div className="w-full max-w-md glass-modal p-6 shadow-2xl space-y-6 relative overflow-hidden border border-white/[0.1] my-auto overscroll-contain">
@@ -143,7 +143,7 @@ export function BiometricUnlockModal({ device, isOpen, onClose, onSuccess }: Pro
             </div>
             <div>
               <h3 className="text-base font-semibold text-[#f0f3f6]">Remote Biometric Unlock</h3>
-              <p className="text-xs text-[#8b949e] font-mono">{device.deviceName}</p>
+              <p className="text-xs text-[#8b949e] font-mono">{device.deviceName || (device as any).device_name || 'Windows Workstation'}</p>
             </div>
           </div>
           <button

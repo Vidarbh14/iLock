@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase-client';
 import { CornerOrb } from '@/components/CornerOrb';
+import { SiriIntegrationCard } from '@/components/SiriIntegrationCard';
 
 export default function SettingsPage() {
   const [demoMode, setDemoMode] = useState(false);
@@ -156,6 +157,9 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
+
+      {/* Apple Siri & Shortcuts Integration Card */}
+      <SiriIntegrationCard />
 
       {/* Demo Sandbox Mode */}
       <div className="relative p-6 glass-card rounded-3xl space-y-3 border border-emerald-500/30 overflow-hidden">
