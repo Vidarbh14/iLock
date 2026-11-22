@@ -12,7 +12,7 @@ function getSiriSecret(): string {
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SIRI_SECRET_KEY ||
     'ilock-siri-secret-production-salt-2026'
-  );
+  ).replace(/\s+/g, '').trim();
 }
 
 /**

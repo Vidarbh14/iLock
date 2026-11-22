@@ -9,6 +9,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/_next') ||
     pathname.startsWith('/icons') ||
     pathname.startsWith('/api/agent') ||
+    pathname.startsWith('/api/siri/trigger') ||
     pathname.startsWith('/api/devices/register') ||
     (pathname.startsWith('/api/devices/') && (
       pathname.includes('/stream/frame') ||
@@ -72,6 +73,8 @@ export async function middleware(request: NextRequest) {
   let hasUser = false;
 
   if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+    hasUser = true;
+  } else if (request.headers.has('x-api-key')) {
     hasUser = true;
   } else {
     try {
