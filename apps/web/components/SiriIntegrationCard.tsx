@@ -20,6 +20,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  ExternalLink,
 } from 'lucide-react';
 
 interface ShortcutItem {
@@ -80,7 +81,7 @@ export function SiriIntegrationCard() {
   };
 
   const handleRotateKey = async () => {
-    if (!window.confirm('Are you sure you want to rotate your Siri Key? Existing shortcuts on your iPhone will need to be updated.')) {
+    if (!window.confirm('Are you sure you want to rotate your Siri Key? Existing shortcuts on your iPhone will need to be updated with the new key.')) {
       return;
     }
     setIsRotating(true);
@@ -141,31 +142,31 @@ export function SiriIntegrationCard() {
     return (
       <div className="glass-card p-6 rounded-3xl border border-cyber-border flex items-center justify-center gap-3 text-slate-400 py-12">
         <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
-        <span className="text-sm font-mono">Initializing Siri Shortcuts integration...</span>
+        <span className="text-sm font-mono">Loading Siri Shortcuts integration...</span>
       </div>
     );
   }
 
   return (
-    <div className="glass-card p-6 rounded-3xl border border-cyber-border space-y-6 relative overflow-hidden">
+    <div className="glass-card p-4 sm:p-6 rounded-3xl border border-cyber-border space-y-5 relative">
       {/* Background glow accent */}
       <div className="absolute -top-16 -right-16 w-48 h-48 bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/10 rounded-full blur-2xl pointer-events-none" />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600/30 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 shadow-[0_0_20px_rgba(168,85,247,0.2)]">
-            <Sparkles className="w-6 h-6 animate-pulse" />
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-purple-600/30 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 shadow-[0_0_20px_rgba(168,85,247,0.2)] shrink-0">
+            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 animate-pulse" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-100">Apple Siri & Shortcuts</h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono tracking-wider uppercase bg-purple-500/10 border border-purple-500/30 text-purple-300">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base sm:text-lg font-bold text-slate-100">Apple Siri & Shortcuts</h2>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono tracking-wider uppercase bg-purple-500/15 border border-purple-500/30 text-purple-300">
                 iPhone Ready
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Control <span className="text-cyan-400 font-medium">{deviceName}</span> hands-free with Siri voice commands.
+              Control <span className="text-cyan-400 font-medium">{deviceName}</span> using Siri voice commands.
             </p>
           </div>
         </div>
@@ -175,40 +176,40 @@ export function SiriIntegrationCard() {
           className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-mono transition-colors self-start sm:self-auto bg-indigo-500/10 hover:bg-indigo-500/20 px-3 py-1.5 rounded-xl border border-indigo-500/20"
         >
           <Smartphone className="w-3.5 h-3.5" />
-          <span>{showGuide ? 'Hide iPhone Setup Guide' : 'iPhone Setup Guide (60s)'}</span>
+          <span>{showGuide ? 'Hide Setup Guide' : '60-Second Setup Guide'}</span>
           {showGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
       </div>
 
       {/* Expandable 60-Second Setup Guide */}
       {showGuide && (
-        <div className="p-4 rounded-2xl bg-slate-950/60 border border-indigo-500/20 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="p-4 rounded-2xl bg-slate-950/70 border border-indigo-500/25 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
             <Smartphone className="w-4 h-4" />
-            <span>How to add a voice command to your iPhone in 4 easy steps:</span>
+            <span>How to setup Siri on your iPhone:</span>
           </div>
           <ol className="text-xs text-slate-300 space-y-2 list-decimal list-inside pl-1 font-sans">
             <li>
               Open the built-in <strong className="text-white">Shortcuts</strong> app on your iPhone.
             </li>
             <li>
-              Tap the <strong className="text-white">+</strong> (top right) to create a new shortcut, and rename it to your voice trigger (e.g., <strong className="text-cyan-300">"Lock My PC"</strong>).
+              Tap <strong className="text-white">+</strong> (top right) to create a new shortcut, and rename it to what you want to say (e.g. <strong className="text-cyan-300">"Lock My PC"</strong>).
             </li>
             <li>
-              Tap <strong className="text-white">Add Action</strong> &rarr; search for <strong className="text-white">Get Contents of URL</strong> &rarr; paste the copied URL below. (Leave method as <code className="text-cyan-300 bg-cyan-950/50 px-1 rounded">GET</code>).
+              Tap <strong className="text-white">Add Action</strong> &rarr; search for <strong className="text-white">Get Contents of URL</strong> &rarr; paste the Link copied below (Method: <code className="text-cyan-300 bg-cyan-950/50 px-1 rounded">GET</code>).
             </li>
             <li>
               Tap <strong className="text-white">Done</strong>. Now simply say: <strong className="text-purple-300">"Hey Siri, Lock My PC"</strong>!
             </li>
           </ol>
           <div className="text-[11px] text-slate-400 bg-indigo-950/20 border border-indigo-500/15 p-2.5 rounded-xl">
-            💡 <strong>iPhone 15 / 16 Pro Tip:</strong> You can also bind this shortcut to your physical <strong>Action Button</strong> or add it as an iPhone Lock Screen / Home Screen widget!
+            💡 <strong>Pro Tip:</strong> On iPhone 15/16 Pro, you can also assign this shortcut to your physical <strong>Action Button</strong>!
           </div>
         </div>
       )}
 
-      {/* Siri API Key Box */}
-      <div className="p-4 rounded-2xl bg-slate-900/40 border border-cyber-border space-y-2">
+      {/* Siri Personal Token */}
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/50 border border-cyber-border space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-mono text-slate-400 flex items-center gap-1.5">
             Personal Siri Token
@@ -217,7 +218,7 @@ export function SiriIntegrationCard() {
             <button
               onClick={() => setShowKey(!showKey)}
               className="text-slate-400 hover:text-slate-200 transition-colors p-1"
-              title={showKey ? 'Hide key' : 'Show key'}
+              title={showKey ? 'Hide token' : 'Show token'}
             >
               {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             </button>
@@ -225,7 +226,7 @@ export function SiriIntegrationCard() {
               onClick={handleRotateKey}
               disabled={isRotating}
               className="text-slate-400 hover:text-amber-400 transition-colors p-1 disabled:opacity-50"
-              title="Regenerate key"
+              title="Regenerate token"
             >
               <RotateCcw className={`w-3.5 h-3.5 ${isRotating ? 'animate-spin' : ''}`} />
             </button>
@@ -251,66 +252,82 @@ export function SiriIntegrationCard() {
 
       {/* Ready-to-Use Siri Voice Commands */}
       <div className="space-y-3">
-        <div className="text-xs font-mono text-slate-400 uppercase tracking-wider">
-          Ready-to-Use Siri Shortcuts
+        <div className="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
+          <span>Siri Shortcuts & Webhook Links</span>
+          <span className="text-[10px] lowercase text-slate-500 font-sans hidden sm:inline">Tap copy or select link</span>
         </div>
 
-        <div className="grid gap-2.5">
+        <div className="space-y-3">
           {shortcuts.map((item) => (
             <div
               key={item.id}
-              className="p-3.5 rounded-2xl bg-slate-900/30 hover:bg-slate-900/60 border border-cyber-border/80 transition-all space-y-2 group"
+              className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/40 hover:bg-slate-900/70 border border-cyber-border transition-all space-y-2.5"
             >
-              <div className="flex items-center justify-between gap-3">
+              {/* Top Row: Icon + Title & Spoken Phrase */}
+              <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center shrink-0">
                     {renderIcon(item.icon)}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-200 truncate">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-cyan-300">
                         "{item.phrase}"
                       </span>
-                      <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
-                        • {item.title}
+                      <span className="text-[10px] font-mono text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded-md">
+                        {item.title}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 truncate">
+                    <p className="text-[11px] text-slate-400 mt-0.5">
                       {item.description}
                     </p>
                   </div>
                 </div>
+              </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+              {/* Middle Row: Visible, Full Webhook URL with 1-Tap Copy & Test Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type="text"
+                    readOnly
+                    value={item.url}
+                    onClick={(e) => (e.target as HTMLInputElement).select()}
+                    className="w-full bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl px-3 py-2 text-[11px] font-mono text-slate-300 select-all focus:outline-none focus:border-cyan-500/50 transition-colors"
+                    title="Click to select full URL"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => handleCopyUrl(item.id, item.url)}
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-medium bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-500/30 transition-all active:scale-95"
+                  >
+                    {copiedId === item.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-emerald-400 font-semibold">Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Link</span>
+                      </>
+                    )}
+                  </button>
+
                   <button
                     onClick={() => handleTestShortcut(item)}
                     disabled={testingId === item.id}
                     title="Test this command now"
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-mono bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/20 transition-colors disabled:opacity-50"
+                    className="flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-mono bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/20 transition-all active:scale-95 disabled:opacity-50"
                   >
                     {testingId === item.id ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Play className="w-3 h-3 fill-current" />
+                      <Play className="w-3.5 h-3.5 fill-current" />
                     )}
-                    <span className="hidden sm:inline">Test</span>
-                  </button>
-
-                  <button
-                    onClick={() => handleCopyUrl(item.id, item.url)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-mono bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 transition-colors"
-                  >
-                    {copiedId === item.id ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-400" />
-                        <span className="text-emerald-400">Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        <span>Copy URL</span>
-                      </>
-                    )}
+                    <span>Test</span>
                   </button>
                 </div>
               </div>
@@ -318,18 +335,18 @@ export function SiriIntegrationCard() {
               {/* In-line test feedback */}
               {testResult && testResult.id === item.id && (
                 <div
-                  className={`text-xs p-2 rounded-xl border flex items-center gap-2 ${
+                  className={`text-xs p-2.5 rounded-xl border flex items-center gap-2 animate-in fade-in duration-200 ${
                     testResult.success
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                       : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                   }`}
                 >
                   {testResult.success ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
                   ) : (
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                   )}
-                  <span className="font-mono text-[11px]">Siri Response: "{testResult.message}"</span>
+                  <span className="font-mono text-[11px]">Siri Voice Output: "{testResult.message}"</span>
                 </div>
               )}
             </div>
