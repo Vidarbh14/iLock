@@ -208,7 +208,10 @@ export function SiriIntegrationCard() {
               Tap <strong className="text-white">Add Action</strong> &rarr; search for <strong className="text-white">Get Contents of URL</strong> &rarr; paste the Link copied below (Method: <code className="text-cyan-300 bg-cyan-950/50 px-1 rounded">GET</code>).
             </li>
             <li>
-              Tap <strong className="text-white">Done</strong>. Now simply say: <strong className="text-purple-300">"Hey Siri, Lock My PC"</strong>!
+              <strong className="text-emerald-300">For PC Status voice reply:</strong> Tap <strong className="text-white">+</strong> below the URL action &rarr; search and add <strong className="text-white">Show Result</strong> (or <strong className="text-white">Speak Text</strong>) so Siri announces the status aloud!
+            </li>
+            <li>
+              Tap <strong className="text-white">Done</strong>. Now simply say: <strong className="text-purple-300">"Hey Siri, Lock My PC"</strong> or <strong className="text-purple-300">"Hey Siri, PC Status"</strong>!
             </li>
           </ol>
           <div className="text-[11px] text-slate-400 bg-indigo-950/20 border border-indigo-500/15 p-2.5 rounded-xl">

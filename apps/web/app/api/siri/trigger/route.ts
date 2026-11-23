@@ -233,6 +233,15 @@ async function handleSiriRequest(request: Request) {
           expires_at: expiresAt,
         });
 
+        await supabase.from('audit_logs').insert({
+          user_id: userId,
+          device_id: deviceId,
+          event_type: 'SIRI_DISPLAY_OFF',
+          success: true,
+          reason: `Display turn-off triggered via Siri on iPhone`,
+          details: { deviceId, action: 'display_off' },
+        });
+
         return jsonResponse({
           success: true,
           message: `Turned off display on ${deviceName}.`,
@@ -255,6 +264,15 @@ async function handleSiriRequest(request: Request) {
             statusSentence += ` Battery at ${batteryPct}.`;
           }
         }
+
+        await supabase.from('audit_logs').insert({
+          user_id: userId,
+          device_id: deviceId,
+          event_type: 'SIRI_STATUS_QUERY',
+          success: true,
+          reason: `Status queried via Siri: ${statusSentence}`,
+          details: { deviceId, statusSentence, online: isOnline, workstationLocked: isLocked, battery: batteryPct },
+        });
 
         const formatParam = url.searchParams.get('format')?.toLowerCase();
         // If explicitly requested JSON format, return structured jsonResponse
