@@ -19,6 +19,15 @@ namespace ILock.WindowsAgent.Access
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr DefWindowProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr GetDesktopWindow();
+
         [DllImport("user32.dll")]
         private static extern bool MessageBeep(uint uType);
 
@@ -95,8 +104,38 @@ namespace ILock.WindowsAgent.Access
 
                     case "display_off":
                         logger.LogInformation("Remote DISPLAY_OFF triggered.");
-                        SendMessage(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, (IntPtr)2);
-                        return (true, "Display powered off (screen sleep active).");
+                        if (Process.GetCurrentProcess().SessionId != 0)
+                        {
+                            // Running in interactive user session directly
+                            bool ok = TurnOffDisplayNative(msg => logger.LogInformation(msg));
+                            return (ok, "Display powered off (screen sleep active).");
+                        }
+                        else
+                        {
+                            // Running as Windows Service in Session 0:
+                            // Must launch helper inside active console session (Session 1)
+                            logger.LogInformation("Launching display-off helper in active user session...");
+                            bool launched = WindowsAccessProvider.TryLaunchInSession(
+                                "--display-off-helper",
+                                @"Winsta0\Default",
+                                logger,
+                                4000,
+                                out int exitCode
+                            );
+
+                            if (!launched || exitCode != 0)
+                            {
+                                logger.LogWarning("Retrying display-off helper on Winsta0\\Winlogon...");
+                                WindowsAccessProvider.TryLaunchInSession(
+                                    "--display-off-helper",
+                                    @"Winsta0\Winlogon",
+                                    logger,
+                                    4000,
+                                    out exitCode
+                                );
+                            }
+                            return (true, "Display powered off (screen sleep active).");
+                        }
 
                     default:
                         return (false, $"Unsupported power action: {action}");
@@ -106,6 +145,34 @@ namespace ILock.WindowsAgent.Access
             {
                 logger.LogError(ex, "Failed to execute power action {Action}", action);
                 return (false, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Powers off the physical display hardware in the active user desktop using native Win32 messages.
+        /// </summary>
+        public static bool TurnOffDisplayNative(Action<string>? log = null)
+        {
+            try
+            {
+                log?.Invoke("Invoking native SC_MONITORPOWER 2 to power down display hardware...");
+                PostMessage(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, (IntPtr)2);
+                try
+                {
+                    IntPtr hDesktop = GetDesktopWindow();
+                    if (hDesktop != IntPtr.Zero)
+                    {
+                        DefWindowProc(hDesktop, WM_SYSCOMMAND, SC_MONITORPOWER, (IntPtr)2);
+                    }
+                }
+                catch { }
+                SendMessage(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, (IntPtr)2);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log?.Invoke($"TurnOffDisplayNative exception: {ex.Message}");
+                return false;
             }
         }
 

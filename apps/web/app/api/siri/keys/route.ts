@@ -63,7 +63,7 @@ function buildShortcutsList(baseUrl: string, key: string, deviceName?: string) {
       phrase: 'PC Status',
       action: 'status',
       icon: 'Activity',
-      description: 'Asks Siri for your PC lock state, battery percentage, and online status.',
+      description: 'Siri reads your PC online status, lock state, and battery percentage directly out loud.',
       url: `${baseUrl}/api/siri/trigger?key=${encodeURIComponent(key)}&action=status`,
     },
   ];

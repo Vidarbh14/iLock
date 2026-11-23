@@ -26,6 +26,29 @@ namespace ILock.WindowsAgent
             // Immediate CLI helper handlers (fast path, zero DI overhead)
             for (int i = 0; i < args.Length; i++)
             {
+                if (args[i] == "--display-off-helper")
+                {
+                    string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "iLock");
+                    if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
+                    string logFile = Path.Combine(logDir, "unlock_helper.log");
+
+                    void DisplayLog(string msg)
+                    {
+                        try
+                        {
+                            string entry = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}] [DISPLAY-OFF-HELPER] {msg}{Environment.NewLine}";
+                            File.AppendAllText(logFile, entry);
+                            Console.WriteLine(msg);
+                        }
+                        catch { }
+                    }
+
+                    DisplayLog($"--display-off-helper started. PID={Environment.ProcessId}, User={Environment.UserName}");
+                    bool ok = SystemUtilities.TurnOffDisplayNative(DisplayLog);
+                    DisplayLog($"--display-off-helper finished. Result={ok}");
+                    Environment.Exit(ok ? 0 : 1);
+                    return;
+                }
                 if (args[i] == "--capture-screen" && i + 1 < args.Length)
                 {
                     string targetFile = args[i + 1].Trim('\"');

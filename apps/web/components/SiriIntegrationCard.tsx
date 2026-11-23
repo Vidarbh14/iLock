@@ -104,11 +104,20 @@ export function SiriIntegrationCard() {
     setTestResult(null);
     try {
       const res = await fetch(item.url);
-      const data = await res.json();
+      let message = '';
+      let success = res.ok;
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = await res.json();
+        message = data.message || (data.success ? 'Command dispatched successfully' : 'Command failed');
+        success = Boolean(data.success);
+      } else {
+        message = (await res.text()).trim();
+      }
       setTestResult({
         id: item.id,
-        message: data.message || (data.success ? 'Command dispatched successfully' : 'Command failed'),
-        success: Boolean(data.success),
+        message: message || 'Executed successfully',
+        success,
       });
     } catch (err: any) {
       setTestResult({

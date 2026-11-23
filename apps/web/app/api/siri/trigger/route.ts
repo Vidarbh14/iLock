@@ -44,6 +44,16 @@ async function handleSiriRequest(request: Request) {
     }
 
     if (!isSupabaseConfigured()) {
+      const formatParam = url.searchParams.get('format')?.toLowerCase();
+      if (action === 'status' && formatParam !== 'json') {
+        return new Response('Demo Windows PC is online. Workstation is unlocked. Battery at 100%.', {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+          },
+        });
+      }
       return jsonResponse({
         success: true,
         message: `[Demo] Action '${action}' successfully executed on your computer.`,
@@ -246,15 +256,28 @@ async function handleSiriRequest(request: Request) {
           }
         }
 
-        return jsonResponse({
-          success: true,
-          message: statusSentence,
-          action: 'status',
-          device: deviceName,
-          deviceId,
-          online: isOnline,
-          workstationLocked: isLocked,
-          battery: batteryPct,
+        const formatParam = url.searchParams.get('format')?.toLowerCase();
+        // If explicitly requested JSON format, return structured jsonResponse
+        if (formatParam === 'json') {
+          return jsonResponse({
+            success: true,
+            message: statusSentence,
+            action: 'status',
+            device: deviceName,
+            deviceId,
+            online: isOnline,
+            workstationLocked: isLocked,
+            battery: batteryPct,
+          });
+        }
+
+        // Return plain text so Apple Shortcuts & Siri automatically speak and display the status aloud!
+        return new Response(statusSentence, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+          },
         });
       }
 
