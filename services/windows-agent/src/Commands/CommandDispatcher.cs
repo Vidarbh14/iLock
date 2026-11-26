@@ -458,6 +458,14 @@ namespace ILock.WindowsAgent.Commands
         private async Task HandleUnlockRequestAsync(AgentCommand command, AgentConfig config, CancellationToken ct)
         {
             _logger.LogInformation("Processing remote UNLOCK_REQUEST...");
+            bool isLocked = WindowsAccessProvider.QueryIsConsoleSessionLocked();
+            if (!isLocked)
+            {
+                _logger.LogInformation("Workstation is already unlocked. Skipping helper launch.");
+                await ReportResultAsync(command, config, "SUCCESS", "UNLOCKED", "Workstation is already unlocked.", ct);
+                return;
+            }
+
             bool success = await _accessProvider.UnlockAsync(ct);
             if (success)
             {

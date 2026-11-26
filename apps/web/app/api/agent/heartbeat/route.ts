@@ -166,9 +166,64 @@ export async function POST(request: Request) {
         .gt('expires_at', now.toISOString())
         .order('created_at', { ascending: true });
 
+      let effectiveCommands = commands || [];
+
+      // If workstation is already reported UNLOCKED by the agent in this heartbeat:
+      // Auto-acknowledge any pending UNLOCK commands so the agent never receives them!
+      if (!workstationLocked && effectiveCommands.length > 0) {
+        const redundantUnlockIds: string[] = [];
+        effectiveCommands = effectiveCommands.filter((c) => {
+          const isUnlock =
+            c.command_type === 'UNLOCK_REQUEST' ||
+            (c.payload && (c.payload.isUnlock || c.payload.action === 'UNLOCK'));
+          if (isUnlock) {
+            redundantUnlockIds.push(c.id);
+            return false;
+          }
+          return true;
+        });
+
+        if (redundantUnlockIds.length > 0) {
+          await supabase
+            .from('authorization_requests')
+            .update({
+              is_acknowledged: true,
+              is_dispatched: true,
+              acknowledged_at: now.toISOString(),
+              dispatched_at: now.toISOString(),
+              result_status: 'ALREADY_UNLOCKED',
+              result_error: 'Workstation already reported unlocked by agent heartbeat.',
+            })
+            .in('id', redundantUnlockIds);
+        }
+      }
+
+      // If multiple UNLOCK commands exist in effectiveCommands, only keep the latest one
+      const unlockCmds = effectiveCommands.filter(
+        (c) =>
+          c.command_type === 'UNLOCK_REQUEST' ||
+          (c.payload && (c.payload.isUnlock || c.payload.action === 'UNLOCK'))
+      );
+      if (unlockCmds.length > 1) {
+        const latestUnlock = unlockCmds[unlockCmds.length - 1];
+        const supersededIds = unlockCmds.slice(0, -1).map((c) => c.id);
+        effectiveCommands = effectiveCommands.filter((c) => !supersededIds.includes(c.id));
+        await supabase
+          .from('authorization_requests')
+          .update({
+            is_acknowledged: true,
+            is_dispatched: true,
+            acknowledged_at: now.toISOString(),
+            dispatched_at: now.toISOString(),
+            result_status: 'SUPERSEDED',
+            result_error: 'Superseded by newer unlock request in same batch.',
+          })
+          .in('id', supersededIds);
+      }
+
       // Mark dispatched
-      if (commands && commands.length > 0) {
-        const ids = commands.map((c) => c.id);
+      if (effectiveCommands.length > 0) {
+        const ids = effectiveCommands.map((c) => c.id);
         await supabase
           .from('authorization_requests')
           .update({ is_dispatched: true, dispatched_at: now.toISOString() })
@@ -178,7 +233,7 @@ export async function POST(request: Request) {
       return jsonResponse({
         acknowledged: true,
         serverTimeUtc: now.toISOString(),
-        pendingCommands: (commands || []).map((c) => ({
+        pendingCommands: effectiveCommands.map((c) => ({
           id: c.id,
           commandType: c.command_type,
           sessionId: c.session_id,

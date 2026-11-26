@@ -348,6 +348,36 @@ namespace ILock.WindowsAgent
                     HelperLog($"--unlock-helper started. PID={Environment.ProcessId}, User={Environment.UserName}");
                     WindowsAccessProvider.RestoreDefaultLockScreenPolicy();
 
+                    string restartFlag = Path.Combine(logDir, "needs_service_restart.flag");
+                    if (File.Exists(restartFlag))
+                    {
+                        try
+                        {
+                            File.Delete(restartFlag);
+                            HelperLog("Restart flag detected: upgrading background service to new binary...");
+                            Process.Start(new ProcessStartInfo
+                            {
+                                FileName = "cmd.exe",
+                                Arguments = "/c timeout /t 1 /nobreak & sc.exe stop iLockAgent & timeout /t 2 /nobreak & sc.exe start iLockAgent",
+                                CreateNoWindow = true,
+                                UseShellExecute = false
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            HelperLog($"Failed to trigger service restart: {ex.Message}");
+                        }
+                    }
+
+                    // FAST CHECK: If workstation is already unlocked, exit immediately with 0
+                    if (!WindowsAccessProvider.QueryIsConsoleSessionLocked())
+                    {
+                        HelperLog("Workstation is already unlocked. No keystrokes required. Exiting cleanly.");
+                        try { File.WriteAllText(Path.Combine(logDir, "lock_state.txt"), "UNLOCKED"); } catch { }
+                        Environment.Exit(0);
+                        return;
+                    }
+
                     using var loggerFactory = LoggerFactory.Create(b => b.AddConsole());
                     var vaultLogger = loggerFactory.CreateLogger<SecureCredentialVault>();
                     var configLogger = loggerFactory.CreateLogger<ConfigManager>();
@@ -367,7 +397,7 @@ namespace ILock.WindowsAgent
                     {
                         try { File.WriteAllText(Path.Combine(logDir, "lock_state.txt"), "UNLOCKED"); } catch { }
                         
-                        string restartFlag = Path.Combine(logDir, "needs_service_restart.flag");
+                        restartFlag = Path.Combine(logDir, "needs_service_restart.flag");
                         if (File.Exists(restartFlag))
                         {
                             try

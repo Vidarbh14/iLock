@@ -14,7 +14,7 @@ if %errorLevel% == 0 (
     powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Stop-Service iLockAgent -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1"
 
     echo [2/3] Updating binary from publish-v2...
-    copy /Y "%~dp0services\windows-agent\src\bin\Release\net8.0\win-x64\publish-v2\ILock.WindowsAgent.exe" "%~dp0services\windows-agent\src\bin\Release\net8.0\win-x64\publish\ILock.WindowsAgent.exe"
+    robocopy "%~dp0services\windows-agent\src\bin\Release\net8.0\win-x64\publish-v2" "%~dp0services\windows-agent\src\bin\Release\net8.0\win-x64\publish" /E /IS /IT /NP /NDL /NFL
 
     echo [3/3] Starting updated iLockAgent service...
     powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Service iLockAgent; Start-Sleep -Seconds 2; Get-Service iLockAgent"

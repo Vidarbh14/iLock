@@ -423,6 +423,29 @@ namespace ILock.WindowsAgent.Access
         {
             _logger.LogInformation("Workstation unlock requested via authenticated remote authorization.");
 
+            // 1. FAST PATH: Check if workstation is ALREADY unlocked!
+            if (!QueryIsConsoleSessionLocked())
+            {
+                _logger.LogInformation("Workstation is already unlocked. No keystrokes required.");
+                lock (_lock)
+                {
+                    _currentSession = new AccessSessionInfo(
+                        Guid.NewGuid(),
+                        DateTime.UtcNow.AddMinutes(30),
+                        AccessState.Active,
+                        "Workstation Already Unlocked"
+                    );
+                }
+                try
+                {
+                    string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "iLock");
+                    if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                    File.WriteAllText(Path.Combine(dir, "lock_state.txt"), "UNLOCKED");
+                }
+                catch { }
+                return true;
+            }
+
             var pin = _vault.RetrievePin();
             if (string.IsNullOrEmpty(pin))
             {
@@ -689,6 +712,13 @@ namespace ILock.WindowsAgent.Access
             bool success = false;
             try
             {
+                // CRITICAL SAFETY CHECK 1: If session is already unlocked, abort immediately!
+                if (!QueryIsConsoleSessionLocked())
+                {
+                    log?.Invoke("SimulateUnlock aborted: Session is already unlocked. No keystrokes required.");
+                    return true;
+                }
+
                 string? initialDesktop = GetActiveDesktopName();
                 log?.Invoke($"SimulateUnlock starting. Initial active desktop: {initialDesktop}");
 
@@ -735,7 +765,7 @@ namespace ILock.WindowsAgent.Access
                     // Dynamically watch for the active input desktop to transition to Winlogon
                     log?.Invoke("Waiting for active input desktop to transition to Winlogon...");
                     bool reachedWinlogon = false;
-                    for (int i = 0; i < 40; i++) // up to 2.0 seconds (polling every 50ms)
+                    for (int i = 0; i < 30; i++) // up to 1.5 seconds (polling every 50ms)
                     {
                         Thread.Sleep(50);
                         string? curDt = GetActiveDesktopName();
@@ -745,11 +775,29 @@ namespace ILock.WindowsAgent.Access
                             reachedWinlogon = true;
                             break;
                         }
+
+                        // Also check if waking up caused the session to unlock directly (e.g. Windows Hello camera or already unlocked)
+                        if (!QueryIsConsoleSessionLocked())
+                        {
+                            log?.Invoke("Workstation unlocked during wake sequence. Aborting typing.");
+                            return true;
+                        }
                     }
 
                     if (!reachedWinlogon)
                     {
-                        log?.Invoke("Timeout waiting for Winlogon transition, proceeding with typing sequence...");
+                        // Check if session is already unlocked!
+                        if (!QueryIsConsoleSessionLocked())
+                        {
+                            log?.Invoke("Workstation is already unlocked. Skipping PIN entry to protect user session.");
+                            return true;
+                        }
+
+                        // CRITICAL SECURITY ENFORCEMENT:
+                        // NEVER type PIN on non-Winlogon desktop (e.g. Default desktop)!
+                        string? curDt = GetActiveDesktopName();
+                        log?.Invoke($"Timeout waiting for Winlogon transition. Current desktop is '{curDt ?? "null"}'. ABORTING PIN entry to prevent typing password onto user desktop.");
+                        return false;
                     }
 
                     // Settle delay for LogonUI to focus the PIN box
@@ -770,6 +818,19 @@ namespace ILock.WindowsAgent.Access
                         IntPtr hWinlogon = IntPtr.Zero;
                         try
                         {
+                            // Verify active desktop before typing
+                            string? currentDesktop = GetActiveDesktopName();
+                            if (currentDesktop != "Winlogon")
+                            {
+                                if (!QueryIsConsoleSessionLocked())
+                                {
+                                    log?.Invoke($"[{attemptLabel}] Session is already unlocked. Skipping PIN entry.");
+                                    return;
+                                }
+                                log?.Invoke($"[{attemptLabel}] Cannot type PIN: active desktop is '{currentDesktop ?? "null"}' (expected Winlogon). Aborting for security.");
+                                return;
+                            }
+
                             hWinlogon = OpenInputDesktop(0, false, 0x01FF);
                             if (hWinlogon == IntPtr.Zero) hWinlogon = OpenInputDesktop(0, false, 0x0100);
                             if (hWinlogon == IntPtr.Zero) hWinlogon = OpenDesktop("Winlogon", 0, false, 0x01FF);
@@ -842,16 +903,16 @@ namespace ILock.WindowsAgent.Access
                 for (int i = 0; i < 20; i++)
                 {
                     Thread.Sleep(80);
-                    stillLocked = CheckIfScreenIsLocked();
-                    if (!stillLocked)
+                    if (!QueryIsConsoleSessionLocked() || !CheckIfScreenIsLocked())
                     {
+                        stillLocked = false;
                         log?.Invoke($"Workstation successfully unlocked on Attempt-1 after {(i + 1) * 80}ms!");
                         break;
                     }
                 }
 
                 // Attempt-2 retry if still locked
-                if (stillLocked)
+                if (stillLocked && QueryIsConsoleSessionLocked() && GetActiveDesktopName() == "Winlogon")
                 {
                     log?.Invoke("Workstation still locked after Attempt-1. Initiating Attempt-2 retry on Winlogon desktop...");
                     Thread.Sleep(300);
@@ -859,9 +920,9 @@ namespace ILock.WindowsAgent.Access
                     for (int i = 0; i < 20; i++)
                     {
                         Thread.Sleep(80);
-                        stillLocked = CheckIfScreenIsLocked();
-                        if (!stillLocked)
+                        if (!QueryIsConsoleSessionLocked() || !CheckIfScreenIsLocked())
                         {
+                            stillLocked = false;
                             log?.Invoke($"Workstation successfully unlocked on Attempt-2 after {(i + 1) * 80}ms!");
                             break;
                         }
@@ -869,7 +930,7 @@ namespace ILock.WindowsAgent.Access
                 }
 
                 // Attempt-3 tertiary retry if still locked
-                if (stillLocked)
+                if (stillLocked && QueryIsConsoleSessionLocked() && GetActiveDesktopName() == "Winlogon")
                 {
                     log?.Invoke("Workstation still locked after Attempt-2. Initiating Attempt-3 tertiary retry on Winlogon desktop...");
                     Thread.Sleep(300);
@@ -877,16 +938,16 @@ namespace ILock.WindowsAgent.Access
                     for (int i = 0; i < 20; i++)
                     {
                         Thread.Sleep(80);
-                        stillLocked = CheckIfScreenIsLocked();
-                        if (!stillLocked)
+                        if (!QueryIsConsoleSessionLocked() || !CheckIfScreenIsLocked())
                         {
+                            stillLocked = false;
                             log?.Invoke($"Workstation successfully unlocked on Attempt-3 after {(i + 1) * 80}ms!");
                             break;
                         }
                     }
                 }
 
-                success = !stillLocked;
+                success = !stillLocked || !QueryIsConsoleSessionLocked();
                 log?.Invoke($"SimulateUnlock completed. Unlocked={success}");
             }
             catch (Exception ex)

@@ -206,6 +206,7 @@ namespace ILock.WindowsAgent
                                 try
                                 {
                                     await _commandDispatcher.ProcessCommandAsync(command, _config, stoppingToken);
+                                    isLocked = WindowsAccessProvider.QueryIsConsoleSessionLocked();
                                 }
                                 finally
                                 {

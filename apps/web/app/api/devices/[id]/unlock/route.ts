@@ -43,6 +43,26 @@ export async function POST(
         return errorResponse('FORBIDDEN', 'You do not have permission to unlock this computer', 403);
       }
 
+      // In-flight de-duplication: check if an unacknowledged UNLOCK request was enqueued in the last 15 seconds
+      const recentCutoff = new Date(Date.now() - 15000).toISOString();
+      const { data: recentReqs } = await supabase
+        .from('authorization_requests')
+        .select('id, created_at')
+        .eq('device_id', deviceId)
+        .eq('command_type', 'CREATE_ACCESS_SESSION')
+        .eq('is_acknowledged', false)
+        .gte('created_at', recentCutoff)
+        .limit(1);
+
+      if (recentReqs && recentReqs.length > 0) {
+        return jsonResponse({
+          success: true,
+          message: 'Workstation unlock command already in flight',
+          biometricVerified,
+          inFlight: true,
+        });
+      }
+
       // Enqueue UNLOCK command via CREATE_ACCESS_SESSION for Postgres enum compatibility
       const { error: insertError } = await supabase.from('authorization_requests').insert({
         device_id: deviceId,

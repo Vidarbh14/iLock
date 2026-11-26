@@ -135,6 +135,44 @@ async function handleSiriRequest(request: Request) {
       }
 
       case 'unlock': {
+        const rawStatus = targetDevice.device_status;
+        const statusObj = Array.isArray(rawStatus) ? rawStatus[0] : rawStatus;
+        const isLocked = statusObj?.workstation_locked ?? true;
+
+        // 1. If workstation is already unlocked and device is online, no-op immediately
+        if (isOnline && !isLocked) {
+          return jsonResponse({
+            success: true,
+            message: `${deviceName} is already unlocked.`,
+            action: 'unlock',
+            device: deviceName,
+            deviceId,
+            alreadyUnlocked: true,
+          });
+        }
+
+        // 2. In-flight de-duplication: check if an unacknowledged UNLOCK request was enqueued in the last 15 seconds
+        const recentCutoff = new Date(Date.now() - 15000).toISOString();
+        const { data: recentReqs } = await supabase
+          .from('authorization_requests')
+          .select('id, created_at')
+          .eq('device_id', deviceId)
+          .eq('command_type', 'CREATE_ACCESS_SESSION')
+          .eq('is_acknowledged', false)
+          .gte('created_at', recentCutoff)
+          .limit(1);
+
+        if (recentReqs && recentReqs.length > 0) {
+          return jsonResponse({
+            success: true,
+            message: `Unlocking ${deviceName}...`,
+            action: 'unlock',
+            device: deviceName,
+            deviceId,
+            inFlight: true,
+          });
+        }
+
         await supabase.from('authorization_requests').insert({
           device_id: deviceId,
           command_type: 'CREATE_ACCESS_SESSION',
@@ -161,7 +199,7 @@ async function handleSiriRequest(request: Request) {
 
         return jsonResponse({
           success: true,
-          message: `Unlocked ${deviceName}.`,
+          message: `Unlocking ${deviceName}...`,
           action: 'unlock',
           device: deviceName,
           deviceId,
