@@ -8,6 +8,7 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/icons') ||
+    pathname === '/api/health' ||
     pathname.startsWith('/api/agent') ||
     pathname.startsWith('/api/siri/trigger') ||
     pathname.startsWith('/api/devices/register') ||
