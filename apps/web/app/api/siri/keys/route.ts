@@ -7,15 +7,20 @@ import { getOrCreateSiriKey, rotateSiriKey } from '@/lib/siri-auth';
 import { isSupabaseConfigured, createServiceClient } from '@/lib/supabase-server';
 
 function getAppBaseUrl(request: Request): string {
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const host = (forwardedHost || request.headers.get('host') || '').split(',')[0].trim();
+  if (host && !host.startsWith('0.0.0.0') && !host.startsWith('127.0.0.1')) {
+    const defaultProto = host.startsWith('localhost') ? 'http' : 'https';
+    const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || defaultProto;
+    return `${proto}://${host}`;
+  }
+  if (process.env.RENDER_EXTERNAL_URL) {
+    return process.env.RENDER_EXTERNAL_URL.replace(/\/+$/, '');
+  }
   if (process.env.NEXT_PUBLIC_APP_URL) {
     return process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, '');
   }
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
-  const proto = request.headers.get('x-forwarded-proto') || 'https';
-  if (host) {
-    return `${proto}://${host}`;
-  }
-  return 'https://ilock-web.vercel.app';
+  return 'https://ilock-1.onrender.com';
 }
 
 function buildShortcutsList(baseUrl: string, key: string, deviceName?: string) {
